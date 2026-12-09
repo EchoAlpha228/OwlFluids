@@ -133,6 +133,16 @@ def test_old_files_read_the_same_once_their_sensors_are_on_lines():
     assert not again.notes and [x.line for x in again.sensors] == [x.line for x in s.sensors]
 
 
+def test_old_purge_fraction_sensors_are_dropped_on_load():
+    old = lox_feed().to_dict()
+    old["sensors"] = [{"id": "PT-INJ", "type": "pressure", "line": ["V-M.out", "INJ.in"]},
+                      {"id": "PF-INJ", "type": "purge_fraction", "line": ["V-M.out", "INJ.in"]}]
+    s = System.from_dict(old)
+    assert [x.id for x in s.sensors] == ["PT-INJ"]
+    assert any("PF-INJ removed" in n for n in s.notes)
+    Simulation(s, step_budget=200).run(0.1)
+
+
 def test_renaming_a_part_keeps_its_line_sensors():
     s = System.from_dict(_branches(F=("mass_flow", ("TEE1.c", "O2.in"))).to_dict())
     s._fix_refs(lambda r: r.replace("O2.", "INJ."))

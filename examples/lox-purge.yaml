@@ -33,4 +33,3 @@ sensors:
 - {id: LL-LOX, type: level, at: TK, units: '%'}
 - {id: PT-PG, type: pressure, line: [V-PG.out, CK-PG.in], units: psi}
 - {id: FM-PG, type: mass_flow, line: [CK-PG.out, V-M.out], units: kg/s}
-- {id: PF-INJ, type: purge_fraction, line: [V-M.out, INJ.in], along: 1.0, units: '%'}

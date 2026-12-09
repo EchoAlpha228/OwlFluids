@@ -17,8 +17,7 @@ or Synnax) open and close valves.
   including two-phase states (saturated tanks, flashing, chilldown), so a 4,500 psi
   helium bottle holds its real mass and helium warms through a regulator.
 - **Purges and shop air.** Helium, nitrogen or air can purge a propellant or
-  water line: the gas pushes the liquid out, and a `purge_fraction` sensor shows
-  how clear the line is. After a purge the line fills again normally. Air pumps
+  water line: the gas pushes the liquid out. After a purge the line fills again normally. Air pumps
   (compressors) switch on at a low pressure and off at a high one.
 - **Desktop app.** Drag parts onto a schematic, wire their ports, run, and click
   valves; live values on the drawing and strip charts below.
@@ -204,10 +203,7 @@ with each one on the line drawn there, reading the same (a flow meter on a valve
 outlet line, positive the way the valve passes fluid).
 
 Sensor types: `pressure`, `temperature`, `wall_temperature`, `mass_flow`,
-`valve_position`, `mass`, `level` (a tank's liquid fill, shown in %),
-`purge_fraction` (share of a node's volume that is purge gas, in %; in LOX, nitrous,
-LN2 and methane lines it is the gas's share of the pressure, so a node still full of
-LOX can read 30 % while gas pushes on it), `quality`
+`valve_position`, `mass`, `level` (a tank's liquid fill, shown in %), `quality`
 and `density`. Display units default to psi, °F, kg/s, kg and %; set `units:`
 to change one (temperatures defaulted to K before October 2026, so a sensor
 without `units:` now logs and sends °F). Sensors read with realistic noise and lag for their type: a

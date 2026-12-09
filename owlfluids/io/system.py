@@ -296,6 +296,9 @@ class System:
                                   (str(line[0]), str(line[1])) if line else None,
                                   None if along is None else min(max(float(along), 0.0), 1.0),
                                   (float(pos[0]), float(pos[1])) if pos else None))
+        # purge gas fraction sensors were removed in December 2026: drop them from older files
+        dropped = [s.id for s in sensors if s.type == "purge_fraction"]
+        sensors = [s for s in sensors if s.type != "purge_fraction"]
         routes = {str(k): dict(v) for k, v in (d.get("routes") or {}).items()}
         system = cls(str(d.get("name", "untitled")), comps, conns, sensors, settings, routes,
                      line_specs=specs, synnax=dict(d.get("synnax") or {}))
@@ -303,6 +306,9 @@ class System:
         system._throttles_to_manual()
         system._merge_pressurized_tanks()
         system._tank_side_ports()
+        if dropped:
+            system.notes.append("purge fraction sensors are gone: " + ", ".join(dropped)
+                                + " removed (save the file to keep it that way)")
         moved = system.sensors_onto_lines()
         if moved:
             system.notes.append("sensors sit on lines now, not on a part's port: " + ", ".join(moved)

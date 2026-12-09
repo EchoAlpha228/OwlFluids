@@ -75,7 +75,6 @@ INSTRUMENTS = {
     "mass_flow": ("Mass flow meter", "Reads the mass flow along the line where it sits."),
     "density": ("Density meter", "Reads the fluid density where it sits."),
     "quality": ("Vapor quality", "Reads the vapor mass fraction where it sits (0 liquid, 1 vapor)."),
-    "purge_fraction": ("Purge gas fraction", "Reads how much of the fluid where it sits is purge gas."),
 }
 # a part's own sensors, added from its properties
 PART_SENSOR_LABELS = {"level": "level", "mass": "mass (load cell)", "valve_position": "valve position",

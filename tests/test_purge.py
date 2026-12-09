@@ -31,9 +31,13 @@ def _rig(liquid="water", gas="nitrogen", vent=True):
         s.add("AMB", "boundary", fluid=liquid)
         s.connect("MV.out", "INJ.in")
         s.connect("INJ.out", "AMB.port")
-    s.sense("PF", "purge_fraction", "MV.out", units="")
     s.sense("TC", "temperature", "MV.out", units="K")
     return s
+
+
+def _gas(sim, ref):
+    """Share of the fluid at ``ref`` that is purge gas."""
+    return float(sim.nout[sim.node(ref), L.O_GAS])
 
 
 def _flow_then_purge(sim, purge=2.0):
@@ -49,7 +53,7 @@ def _flow_then_purge(sim, purge=2.0):
 def test_every_purge_gas_clears_a_water_line(gas):
     sim = Simulation(_rig("water", gas))
     _flow_then_purge(sim)
-    assert sim.read("PF") > 0.95
+    assert _gas(sim, "MV.out") > 0.95
     assert sim.solver_stats()["forced_steps"] < 100
 
 
@@ -57,7 +61,7 @@ def test_every_purge_gas_clears_a_water_line(gas):
 def test_purge_pushes_propellant_out(liquid, gas):
     sim = Simulation(_rig(liquid, gas))
     _flow_then_purge(sim, purge=3.0)
-    assert sim.read("PF") > 0.95
+    assert _gas(sim, "MV.out") > 0.95
     assert sim.nout[sim.node("MV.out"), L.O_RHO] < 50  # gas only: no liquid left
     if liquid == "oxygen":
         assert sim.read("TC") > 200  # the line warms once the LOX is gone
@@ -112,7 +116,7 @@ def test_lox_purge_example_runs_in_real_time():
     t = np.array(times) / 0.01
     assert t.mean() < 0.5
     assert t.max() < 1.5
-    assert sim.read("PF-INJ") > 0.95
+    assert _gas(sim, "INJ.in") > 0.95
     assert sim.read("TC-INJ") > 200
 
 
@@ -143,7 +147,7 @@ def test_nitrous_fill_purge_and_refill():
     run(2.0)
     sim.open("OPGS")
     run(3.0)
-    assert sim.read("PF-OF") > 0.9  # shop air has swept the fill line
+    assert _gas(sim, "OFV.out") > 0.9  # shop air has swept the fill line
     # the run tank's check valve kept its load: all it lost went out of its vent (what
     # was left in the line past the fill valve still runs in after it shuts)
     assert sim.mass("RT") + vented[0] - vent_at_fill > 0.99 * filled
@@ -153,7 +157,7 @@ def test_nitrous_fill_purge_and_refill():
     sim.open("OFV")
     run(4.0)
     assert sim.mass("RT") > before + 0.5  # the fill restarts through the air-filled line
-    assert sim.read("PF-OF") < 0.01
+    assert _gas(sim, "OFV.out") < 0.01
     t = np.array(times) / 0.01
     assert t.mean() < 0.5
     assert t.max() < 1.5
