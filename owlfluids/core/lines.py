@@ -26,9 +26,8 @@ from ..components import get_type
 
 # sensors placed on lines, and the letters in their bubble (new ids add the line's commodity
 # in front, see app/naming.py): pressure transducer, thermocouple, flow meter, density
-# meter, vapor quality, purge gas fraction
-LINE_TYPES = {"pressure": "PT", "temperature": "TC", "mass_flow": "FM", "density": "DT", "quality": "QT",
-              "purge_fraction": "PF"}
+# meter, vapor quality
+LINE_TYPES = {"pressure": "PT", "temperature": "TC", "mass_flow": "FM", "density": "DT", "quality": "QT"}
 # sensors that belong to a part: level (tanks), mass (load cell on a tank or volume), valve
 # position (valves and pumps), wall temperature (a tank's or volume's shell)
 PART_TYPES = ("level", "mass", "valve_position", "wall_temperature")

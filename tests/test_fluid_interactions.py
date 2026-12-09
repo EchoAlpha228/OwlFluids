@@ -8,6 +8,7 @@ is isentropic for what stays in the bottle, and a regulator is isenthalpic.
 import CoolProp.CoolProp as CP
 import pytest
 
+from owlfluids.core import layout as L
 from owlfluids.io.system import System
 from owlfluids.sim.simulation import Simulation
 
@@ -219,7 +220,6 @@ def test_a_purge_clears_the_line_and_leaves_the_tank_alone(liquid, gas, t):
     s.connect("TK.bottom", "VM.in"), s.connect("VM.out", "J.a")
     s.connect("PG.port", "VP.in"), s.connect("VP.out", "CV.in"), s.connect("CV.out", "J.b")
     s.connect("J.c", "INJ.in"), s.connect("INJ.out", "ENG.port")
-    s.sense("PF", "purge_fraction", "J.a")
     sim = Simulation(s)
     sim.open("VM")
     sim.run(2.0)
@@ -228,7 +228,7 @@ def test_a_purge_clears_the_line_and_leaves_the_tank_alone(liquid, gas, t):
     m_liq = sim.mass("TK.bottom")
     sim.open("VP")
     sim.run(4.0)  # (the purge pushes the line to the injector out too)
-    assert sim.read("PF") > 0.9
+    assert sim.nout[sim.node("J.a"), L.O_GAS] > 0.9  # purge gas share
     assert sim.mass("TK.bottom") == pytest.approx(m_liq, rel=1e-5)
 
 

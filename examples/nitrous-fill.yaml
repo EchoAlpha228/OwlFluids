@@ -62,5 +62,4 @@ sensors:
 - {id: FM-OF, type: mass_flow, line: [OFF.out, OFV.in], units: kg/s}
 - {id: M-RT, type: mass, at: RT, units: kg}
 - {id: LL-RT, type: level, at: RT, units: '%'}
-- {id: PF-OF, type: purge_fraction, line: [OFV.out, OFCV.in], units: '%'}
 - {id: AC-ON, type: valve_position, at: AC}

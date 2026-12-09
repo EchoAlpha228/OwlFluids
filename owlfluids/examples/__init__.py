@@ -61,7 +61,6 @@ def lox_purge() -> System:
         s.connect(a, b, length=length)
     s.sense("PT-PG", "pressure", line=("V-PG.out", "CK-PG.in"), units="psi")
     s.sense("FM-PG", "mass_flow", line=("CK-PG.out", "V-M.out"), units="kg/s")
-    s.sense("PF-INJ", "purge_fraction", line=("V-M.out", "INJ.in"), along=1.0, units="%")
     return s
 
 
@@ -125,7 +124,6 @@ def nitrous_fill() -> System:
     s.sense("FM-OF", "mass_flow", line=("OFF.out", "OFV.in"), units="kg/s")
     s.sense("M-RT", "mass", "RT", units="kg")
     s.sense("LL-RT", "level", "RT", units="%")
-    s.sense("PF-OF", "purge_fraction", line=("OFV.out", "OFCV.in"), units="%")  # where the purge sweeps
     s.sense("AC-ON", "valve_position", "AC")
     return s
 

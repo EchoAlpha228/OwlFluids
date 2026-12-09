@@ -29,7 +29,7 @@ from . import sensors as sensor_model
 MIN_BUDGET = 8.0  # smallest work per step: one Jacobian and two Newton iterations
 
 SENSOR_TYPES = ("pressure", "temperature", "mass_flow", "valve_position", "quality", "density", "mass",
-                "wall_temperature", "level", "purge_fraction")
+                "wall_temperature", "level")
 PART_SENSORS = ("level", "mass", "valve_position", "wall_temperature")  # see core/lines.py
 
 
@@ -593,7 +593,7 @@ class Simulation:
         if kind == "level":
             return self._level(st.spec.at.split(".")[0])
         col = {"pressure": L.O_P, "temperature": L.O_T, "quality": L.O_X, "density": L.O_RHO,
-               "wall_temperature": L.O_TW, "purge_fraction": L.O_GAS}[t]
+               "wall_temperature": L.O_TW}[t]
         return float(self.nout[idx, col])
 
 
