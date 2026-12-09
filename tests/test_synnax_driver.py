@@ -569,3 +569,41 @@ def test_latest_passes_n_by_keyword():
     link = SynnaxLink.__new__(SynnaxLink)
     link.client = Client()
     assert link.latest(["a", "virtual"]) == {"a": 2.0}
+
+
+class EnergizedLink(FakeLink):
+    """Both valve command channels hold 1: both coils energized."""
+
+    def latest(self, names):
+        return {n: 1.0 for n in names}
+
+
+def test_command_1_energizes_a_normally_open_valve_closed():
+    runner = Runner(Simulation(lox_feed()), rate=0)
+    assert runner.sim.valve_command("V-P") == 1.0  # normally open: open at rest
+    drv = SynnaxDriver(runner, SynnaxConfig(rate=50), link_factory=EnergizedLink)
+    assert drv.normally_open == {"V-P": True, "V-M": False}
+    drv.start()  # runner not started: commands apply at once
+    try:
+        assert runner.sim.valve_command("V-P") == 0.0  # energized: a normally open valve closes
+        assert runner.sim.valve_command("V-M") == 1.0  # energized: a normally closed valve opens
+        frame = SimpleNamespace(sensors=runner.frame.sensors,
+                                commands={v: runner.sim.valve_command(v) for v in ("V-P", "V-M")})
+        state = drv.values(frame)
+        assert state["v_p_state"] == 1.0 and state["v_m_state"] == 1.0  # the state echoes the coil
+        drv.apply("V-P", 0.0)
+        assert runner.sim.valve_command("V-P") == 1.0  # released: it springs back open
+        drv.apply("V-M", 0.0)
+        assert runner.sim.valve_command("V-M") == 0.0
+    finally:
+        drv.stop()
+
+
+def test_hitl_position_state_still_means_open():
+    runner = Runner(Simulation(lox_feed()), rate=0)
+    drv = SynnaxDriver(runner, SynnaxConfig(mode="hitl", valve_state="position"), link_factory=FakeLink)
+    drv.apply("V-P", 0.0)
+    assert runner.sim.valve_position("V-P") == 0.0  # a position channel reads 1 open, 0 closed
+    drv.apply("V-P", 1.0)
+    assert runner.sim.valve_position("V-P") == 1.0
+    drv.stop()

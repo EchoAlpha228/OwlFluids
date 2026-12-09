@@ -8,18 +8,23 @@ Synnax and applies them to the simulated valves. ``mode`` decides which:
 - ``hootl`` (default): no hardware. The driver reads each valve's command channel
   (what Arc sequences and operators write) and fakes the valve's state channel,
   so schematics and sequences that wait on valve states work as on the stand.
+
+A command channel drives the valve's coil, as a digital output does on the stand:
+1 energizes it and 0 releases it. A normally closed valve opens when energized and a
+normally open one closes, so 1 means open only for a normally closed valve.
 - ``hitl``: real valve hardware. The driver reads the valve state channels the
   hardware reports and never writes them; only sensors are faked.
 
 ``valve_state`` says what a state channel means on the stand:
 
 - ``command`` (default; a Synnax digital output task's state channel): it echoes
-  the command. HOOTL fakes it from the command (1/0);
+  the command, 1 energized and 0 not. HOOTL fakes it from the command (1/0);
   HITL commands the sim valve with it, and the sim models the stroke.
 - ``position``: it reports where the valve actually is (limit switches or position
   feedback). HOOTL fakes it like limit switches, 1 once fully open and 0 once
   fully closed, holding its value mid-stroke; HITL
-  puts the sim valve at the reported position at once.
+  puts the sim valve at the reported position at once. Position is 1 open and 0
+  closed whether the valve is normally open or closed.
 
 Manual valves and regulators are the operator's: they are worked from the
 OwlFluids window only, so the driver never gives them channels.
@@ -277,6 +282,17 @@ def explain_connect_error(err: BaseException, cfg, client: str, host: str | None
             f". {fix}. ({raw})")
 
 
+def normally_open(sim, valve: str) -> bool:
+    """Whether a valve is normally open: energizing it closes it. Valves without the setting are normally closed."""
+    from ..components.library import get_type
+
+    comp = sim.system.component(valve)
+    try:
+        return get_type(comp.type).param(comp, "normally") == "open"
+    except Exception:  # noqa: BLE001 - a valve type without the parameter
+        return False
+
+
 def channel_name(name: str) -> str:
     """The default channel for a sensor or valve id: PT-TK -> pt_tk."""
     return name.lower().replace("-", "_").replace(" ", "_").replace(".", "_")
@@ -297,7 +313,7 @@ class SynnaxConfig:
     create_channels: bool = True
     sensors: dict[str, str] = field(default_factory=dict)
     valves: dict[str, dict[str, str]] = field(default_factory=dict)
-    valve_threshold: float = 0.5  # a read value above this opens an on/off valve
+    valve_threshold: float = 0.5  # a read value above this energizes a valve (opens a normally closed one)
     check_version: str = "warn"  # Core and client major.minor differ: warn, strict (refuse) or off
     exclude: list[str] = field(default_factory=list)  # sensors and valves left out (no channels)
 
@@ -636,6 +652,7 @@ class SynnaxDriver:
         for s in sim.system.sensors:
             self.units[s.id] = s.units or units.DEFAULT_UNITS.get(s.type, "")
         self.read_to_valve = {r: v for v, (r, _w) in self.valves.items()}
+        self.normally_open = {v: normally_open(sim, v) for v in self.valves}
         self._held: dict[str, float] = {}  # faked limit-switch states
         self.state_out = {v: w for v, (_r, w) in self.valves.items() if w}
         data = [*self.sensors.values(), *self.state_out.values()]
@@ -692,9 +709,9 @@ class SynnaxDriver:
         return out
 
     def _fake_state(self, valve: str, frame) -> float:
-        if self.cfg.valve_state == "command":
-            cmd = frame.commands[valve]
-            return 1.0 if cmd >= 0.5 else 0.0
+        if self.cfg.valve_state == "command":  # the digital output: 1 energized
+            opened = frame.commands[valve] >= 0.5
+            return 1.0 if opened != self.normally_open[valve] else 0.0
         pos = frame.valves[valve]
         if pos >= LIMIT_OPEN:
             self._held[valve] = 1.0
@@ -728,14 +745,15 @@ class SynnaxDriver:
                 self.apply(v, value)
 
     def apply(self, valve: str, value: float) -> None:
-        """A valve channel changed: the valve opens above the threshold and closes below it.
+        """A valve channel changed: above the threshold is 1, below it 0.
 
-        A HITL state channel that reports position moves the sim valve at once; anything
-        else is a command, and the sim strokes the valve.
+        A HITL state channel that reports position moves the sim valve at once (1 open);
+        anything else is a command or its echo, 1 energized, and the sim strokes the
+        valve: open if normally closed, closed if normally open.
         """
-        pos = 1.0 if value > self.cfg.valve_threshold else 0.0
+        on = value > self.cfg.valve_threshold
         if self.cfg.mode == "hitl" and self.cfg.valve_state == "position":
-            self.runner.set_position(valve, pos)
+            self.runner.set_position(valve, 1.0 if on else 0.0)
         else:
-            self.runner.command(valve, pos)
+            self.runner.command(valve, 1.0 if on != self.normally_open[valve] else 0.0)
         self.commands += 1

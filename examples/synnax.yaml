@@ -13,8 +13,10 @@ synnax:
   #        never writes it; only sensors are faked.
   # `--synnax-mode hitl` on the command line overrides this.
   mode: hootl
+  # A cmd channel drives the valve's coil like a digital output: 1 energized, 0 not.
+  # Energizing opens a normally closed valve and closes a normally open one (V-P here).
   # What a valve state channel means on the stand:
-  # command:  it echoes the command, like a Synnax digital output task's state channel.
+  # command:  it echoes the command (1 energized), like a Synnax digital output task's state channel.
   #           HOOTL fakes it from the command; in HITL the sim strokes the valve itself.
   # position: it reports where the valve is (limit switches). HOOTL fakes limit
   #           switches (1 fully open, 0 fully closed, held mid-stroke); in HITL the
