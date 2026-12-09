@@ -32,7 +32,6 @@ import numba as nb
 
 from ..fluids.props import hem_flux, saturation, state, tsat
 from ..fluids.props import psat as _psat
-from ..fluids.tables import N_SAT, S_PSAT
 from ..fluids.registry import (
     I_CV,
     I_GAMMA,
@@ -52,6 +51,7 @@ from ..fluids.registry import (
     P_CPA,
     P_OFF,
 )
+from ..fluids.tables import N_SAT, S_PSAT
 from .layout import (
     CTRL_AIR,
     CTRL_BURST,
