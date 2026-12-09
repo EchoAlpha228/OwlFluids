@@ -204,6 +204,28 @@ def psat(f, t, model, par, sat, satg):
 
 
 @jit
+def tsat(f, p, sat, satg):
+    """Saturation temperature at pressure p, from the saturation table (a table fluid
+    below its critical pressure)."""
+    t_min = satg[f, 0]
+    lo = 0
+    hi = N_SAT - 1
+    if p <= sat[f, S_PSAT, lo]:
+        return t_min
+    if p >= sat[f, S_PSAT, hi]:
+        return satg[f, 1]
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        if sat[f, S_PSAT, mid] <= p:
+            lo = mid
+        else:
+            hi = mid
+    p0 = sat[f, S_PSAT, lo]
+    a = (p - p0) / max(sat[f, S_PSAT, hi] - p0, 1e-300)
+    return t_min + (lo + a) / (N_SAT - 1) * (satg[f, 1] - t_min)
+
+
+@jit
 def hem_flux(f, t, x, r, model, sat, satg):
     """HEM mass flux (kg/s/m2) of a saturated mixture of quality x at T expanding to
     r = p_dn / psat, choked below its critical ratio (0 without tables)."""
