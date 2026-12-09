@@ -11,8 +11,8 @@ pytest.importorskip("pyqtgraph")
 
 from PySide6.QtCore import QPointF  # noqa: E402
 
-from owlfluids.app.window import MainWindow  # noqa: E402
 from owlfluids import units  # noqa: E402
+from owlfluids.app.window import MainWindow  # noqa: E402
 from owlfluids.io.system import System  # noqa: E402
 
 
