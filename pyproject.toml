@@ -18,7 +18,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-app = ["PySide6>=6.5", "pyqtgraph>=0.13"]
+app = ["PySide6>=6.5", "pyqtgraph>=0.13", "sounddevice>=0.4.6"]
 hdf5 = ["h5py>=3.8"]
 synnax = ["synnax; python_version >= '3.12'"]
 all = ["owlfluids[app,hdf5,synnax]"]

@@ -12,10 +12,11 @@ from PyInstaller.utils.hooks import collect_all
 ROOT = Path(SPECPATH).parent
 
 datas, binaries, hiddenimports = [], [], []
-for pkg in ("CoolProp", "pyqtgraph", "synnax"):
+# sounddevice ships PortAudio for Windows in _sounddevice_data
+for pkg in ("CoolProp", "pyqtgraph", "synnax", "sounddevice", "_sounddevice_data"):
     try:
         d, b, h = collect_all(pkg)
-    except Exception as e:  # synnax is optional in a local build
+    except Exception as e:  # synnax (and sound) are optional in a local build
         print(f"spec: skipping {pkg}: {e}")
         continue
     datas += d

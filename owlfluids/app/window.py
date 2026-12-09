@@ -9,7 +9,7 @@ import traceback
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QAction, QKeySequence
+from PySide6.QtGui import QAction, QActionGroup, QKeySequence
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -57,6 +57,7 @@ class MainWindow(QMainWindow):
         self.runner: Runner | None = None
         self.log = None
         self.driver = None
+        self.sound = None  # SoundPlayer while a run plays sound
         self._building = False
         self._build_result = None
         self._build_token = None
@@ -188,6 +189,19 @@ class MainWindow(QMainWindow):
         self.a_synnax.setCheckable(True)
         act("Fit schematic", self.view.fit, "F", m_view, True)
         m_view.addAction(self.plot_dock.toggleViewAction())
+        m_view.addSeparator()
+        sound_on, volume = prefs.sound()
+        self.a_sound = act("Sound", self.toggle_sound, None, m_view, False,
+                           "Valve clicks, actuator air and vents while running")
+        self.a_sound.setCheckable(True)
+        self.a_sound.setChecked(sound_on)
+        m_vol = m_view.addMenu("Sound volume")
+        group = QActionGroup(self)
+        for label, v in (("Quiet", 0.25), ("Medium", 0.5), ("Loud", 0.75), ("Full", 1.0)):
+            a = act(label, lambda _=False, v=v: self._set_volume(v), menu=m_vol)
+            a.setCheckable(True)
+            a.setChecked(abs(v - volume) < 0.01)
+            group.addAction(a)
         from .updates import Updater
 
         self.updater = Updater(self)
@@ -486,6 +500,8 @@ class MainWindow(QMainWindow):
         for w in sim.net.warnings:
             self.statusBar().showMessage(w, 8000)
         self.runner.start()
+        if self.a_sound.isChecked():
+            self._start_sound()
 
     def pause(self) -> None:
         if self.runner is None:
@@ -506,6 +522,7 @@ class MainWindow(QMainWindow):
             self.toggle_synnax(False)
         if self.log is not None:
             self.toggle_log(False)
+        self._stop_sound()
         if self.runner is not None:
             self.runner.stop()
             self.runner = None
@@ -539,6 +556,44 @@ class MainWindow(QMainWindow):
         if self.runner is not None:
             self.runner.set_setpoint(name, pressure)
             self.scene.show_setpoint(name, f"{units.convert(pressure, 'psig'):.0f} psig")
+
+    # ------------------------------------------------------------------ sound
+    def toggle_sound(self, on: bool) -> None:
+        """View > Sound: remembered for next time; starts or stops the sound of a run in progress."""
+        prefs.set_sound(on=on)
+        if not on:
+            self._stop_sound()
+        elif self.runner is not None:
+            self._start_sound()
+
+    def _set_volume(self, volume: float) -> None:
+        prefs.set_sound(volume=volume)
+        if self.sound is not None:
+            self.sound.model.volume = volume
+
+    def _start_sound(self) -> None:
+        """Open the audio device for this run; nothing is computed for sound unless this succeeded."""
+        if self.sound is not None or self.runner is None:
+            return
+        from . import sound
+
+        ok, why = sound.available()
+        if not ok:
+            self.statusBar().showMessage(f"No sound: {why}", 8000)
+            return
+        try:
+            model = sound.SoundModel(self.runner.sim, volume=prefs.sound()[1])
+            player = sound.SoundPlayer(model, self.runner)
+            player.start()
+        except Exception as e:  # noqa: BLE001 - a busy or vanished device must not stop the run
+            self.statusBar().showMessage(f"No sound: {type(e).__name__}: {e}", 8000)
+            return
+        self.sound = player
+
+    def _stop_sound(self) -> None:
+        if self.sound is not None:
+            self.sound.stop()
+            self.sound = None
 
     def toggle_log(self, on: bool) -> None:
         if on and self.runner is not None and self.log is None:
