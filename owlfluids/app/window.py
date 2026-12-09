@@ -411,6 +411,7 @@ class MainWindow(QMainWindow):
             item.update()
         self.scene.sync_sensor_labels()
         self.scene.refresh_media()
+        self.scene.refresh_names()
         self._mark_dirty()
 
     def _rename(self, old: str, new: str) -> None:
@@ -537,6 +538,7 @@ class MainWindow(QMainWindow):
     def _set_setpoint(self, name: str, pressure: float) -> None:
         if self.runner is not None:
             self.runner.set_setpoint(name, pressure)
+            self.scene.show_setpoint(name, f"{units.convert(pressure, 'psig'):.0f} psig")
 
     def toggle_log(self, on: bool) -> None:
         if on and self.runner is not None and self.log is None:
