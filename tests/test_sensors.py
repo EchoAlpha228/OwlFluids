@@ -42,6 +42,28 @@ def test_noise_is_repeatable_and_can_be_turned_off(lox):
     assert solo.read("PT-TK") == solo.pressure("TK.top")
 
 
+def test_clean_reading_drops_only_the_noise(lox):
+    """The schematic shows sensors without noise; lag and sampling still apply."""
+    lox.reset()
+    lox.open("V-M")
+    noisy, clean = [], []
+    for _ in range(200):
+        lox.step(1)
+        noisy.append(lox.read("PT-INJ"))
+        clean.append(lox.read_clean("PT-INJ"))
+    noisy, clean = np.array(noisy), np.array(clean)
+    assert not np.array_equal(noisy, clean)
+    assert np.abs(np.diff(clean[-20:])).max() < np.abs(np.diff(noisy[-20:])).max()  # no jitter
+    assert lox.clean_sensors().keys() == lox.sensors().keys()
+    quiet = lox_feed()
+    quiet.settings["sensor_noise"] = "off"
+    exact = Simulation(quiet, step_budget=200)
+    exact.step(3)
+    assert exact.read_clean("PT-TK") == exact.read("PT-TK")
+    with pytest.raises(KeyError):
+        lox.read_clean("NOPE")
+
+
 def test_noise_follows_what_the_sensor_sees(lox):
     lox.reset()
     lox.run(0.1)
