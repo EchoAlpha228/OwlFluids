@@ -464,6 +464,16 @@ class Simulation:
     def sensors(self) -> dict[str, float]:
         return {k: self.read(k) for k in self._sensors}
 
+    def read_clean(self, sensor: str) -> float:
+        """Sensor value in SI units with its lag and sample rate but no noise, for display."""
+        st = self._sensors.get(sensor)
+        if st is None:
+            raise KeyError(f"no sensor {sensor!r}; sensors: {', '.join(self._sensors)}")
+        return float(st.held)
+
+    def clean_sensors(self) -> dict[str, float]:
+        return {k: self.read_clean(k) for k in self._sensors}
+
     def snapshot(self) -> dict:
         """Every node and link value, for plots and logs."""
         net = self.net

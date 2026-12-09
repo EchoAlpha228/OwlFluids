@@ -54,6 +54,7 @@ class Frame:
     node_m: np.ndarray | None = None  # every node's mass, kg
     link_mdot: np.ndarray | None = None  # every flow element's mass flow, kg/s
     link_open: np.ndarray | None = None  # every flow element's opening 0-1
+    clean_sensors: dict[str, float] = field(default_factory=dict)  # SI, lag and sampling but no noise
 
 
 class History:
@@ -309,7 +310,7 @@ class Runner:
     def _make_frame(self, wall: float, lag: float, load: float) -> Frame:
         sim = self.sim
         valves = {v: sim.valve_position(v) for v in sim.valves()}
-        return Frame(t=sim.t, wall=wall, sensors=sim.sensors(), valves=valves,
+        return Frame(t=sim.t, wall=wall, sensors=sim.sensors(), clean_sensors=sim.clean_sensors(), valves=valves,
                      commands={v: sim.valve_command(v) for v in sim.valves()},
                      setpoints={r: sim.setpoint(r) for r in self._regulators},
                      behaviors={r: sim.regulator_behaviors(r) for r in self._regulators}, lag=lag, load=load,

@@ -704,10 +704,13 @@ class MainWindow(QMainWindow):
         return out
 
     def _sensor_values(self, f) -> dict[str, str]:
-        """Readings beside the sensor bubbles on the lines, in each sensor's display units."""
+        """Readings beside the sensor bubbles on the lines, in each sensor's display units.
+
+        The schematic shows each sensor without its noise (lag and sample rate still apply),
+        so the numbers stay readable; plots, logs and Synnax get the noisy reading."""
         out = {}
         for sid, item in self.scene.sensor_items.items():
-            v = f.sensors.get(sid)
+            v = f.clean_sensors.get(sid, f.sensors.get(sid))
             if v is None:
                 continue
             s = item.sensor

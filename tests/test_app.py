@@ -11,6 +11,7 @@ pytest.importorskip("pyqtgraph")
 
 from PySide6.QtCore import QPointF  # noqa: E402
 
+from owlfluids import units  # noqa: E402
 from owlfluids.app.window import MainWindow  # noqa: E402
 from owlfluids.io.system import System  # noqa: E402
 
@@ -56,6 +57,10 @@ def test_edit_save_and_run(app, tmp_path):
     pump(app, 1.0)
     assert w.runner.frame.commands["NV-1"] == 1.0
     assert w.runner.frame.sensors["PT-K1"] < p0
+    f = w.runner.frame
+    assert f.clean_sensors["PT-K1"] != f.sensors["PT-K1"]  # noisy for plots and logs
+    shown = w._sensor_values(f)["PT-K1"]
+    assert shown == f"{units.convert(f.clean_sensors['PT-K1'], 'psi'):.4g} psi"  # clean on the schematic
     w.stop()
     assert w.runner is None
     w.dirty = False
