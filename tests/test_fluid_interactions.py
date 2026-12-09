@@ -263,8 +263,9 @@ def test_lox_filled_into_a_gn2_tank_collects_as_liquid():
     m0 = sim.mass("SUP.bottom") + sim.line_mass()
     sim.open("V")
     sim.run(16.0)
-    # all of it is LOX (with what the line between holds)
-    assert sim.mass("RT.bottom") == pytest.approx(m0 - sim.mass("SUP.bottom") - sim.line_mass(), rel=1e-6)
+    # all of it is LOX (with what the line between holds; the line below the empty tank
+    # starts full of its warm gas, a few tens of mg of which is counted as oxygen)
+    assert sim.mass("RT.bottom") == pytest.approx(m0 - sim.mass("SUP.bottom") - sim.line_mass(), rel=1e-4)
     assert sim._level("RT") > 0.15
     # with no vent, the GN2 above it is squeezed, though the LOX cools it
     assert sim.pressure("RT.top") > 1.1 * 101325.0

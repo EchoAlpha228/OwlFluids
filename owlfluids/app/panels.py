@@ -200,6 +200,8 @@ class Properties(QScrollArea):
             def make_empty():
                 comp.params["fill"] = 0.0
                 comp.params.pop("temperature", None)
+                if not comp.params.get("pressurant"):
+                    comp.params.pop("pressure", None)  # its own gas at 1 atm, not a liquid's pressure
                 self.edited.emit()
                 self.show_component(comp, system)
 

@@ -30,7 +30,7 @@ import math
 
 import numba as nb
 
-from ..fluids.props import hem_flux, saturation, state
+from ..fluids.props import hem_flux, saturation, state, tsat
 from ..fluids.props import psat as _psat
 from ..fluids.registry import (
     I_CV,
@@ -51,6 +51,7 @@ from ..fluids.registry import (
     P_CPA,
     P_OFF,
 )
+from ..fluids.tables import N_SAT, S_PSAT
 from .layout import (
     CTRL_AIR,
     CTRL_BURST,
@@ -556,6 +557,18 @@ def _deliver(dn, sp, q, h, t, NI, NF, W, fl, fn, fv, slot):
     if kind == NODE_TANK_LIQUID:
         pd = NI[dn, N_PARTNER]
         fn[slot + 2] = pd
+        if sp == NI[dn, N_FLUID] and model[sp] == MODEL_TABLE and NI[pd, N_FLUID] == sp:
+            # what comes in flashes to the tank's pressure: its vapor rises through the
+            # liquid into the ullage, and only its liquid share stays below
+            p_t = W[pd, W_P]
+            if p_t < sat[sp, S_PSAT, N_SAT - 1]:
+                hl, hv = saturation(sp, tsat(sp, p_t, sat, satg), model, par, sat, satg)[3:5]
+                xv = _soft_ramp((h - hl) / max(hv - hl, 1e3)) - _soft_ramp((h - hl) / max(hv - hl, 1e3) - 1.0)
+                if xv > 0.0:
+                    fv[3 * slot + 6] += xv * q
+                    fv[3 * slot + 7] += q * h - (1.0 - xv) * q * hl
+                    q *= 1.0 - xv
+                    h = hl
         if sp == NI[dn, N_FLUID]:
             # the incoming liquid pushes the ullage gas up
             w = W[pd, W_P] * q / NF[dn, NF_RHOREF]
@@ -575,6 +588,16 @@ def _deliver(dn, sp, q, h, t, NI, NF, W, fl, fn, fv, slot):
         f = NI[tgt, N_FLUID]
         fv[3 * slot] += q
         fv[3 * slot + 1] += q * (par[f, P_CPA] * t + par[f, P_OFF])
+
+
+@inl
+def _soft_ramp(z):
+    """max(z, 0) with its corner rounded over |z| < 0.02, so a split by it has no kink."""
+    if z <= -0.02:
+        return 0.0
+    if z >= 0.02:
+        return z
+    return (z + 0.02) * (z + 0.02) / 0.08
 
 
 @inl
@@ -710,7 +733,9 @@ def _link_flux(k, x, NI, NF, LI, LF, LV, fl, W, fn, fv):
         qs = x[LI[k, L_SX]]
         dpf = 0.0
         if LF[k, LF_P1] > 0.0:
-            dpf = _line_friction(qs, LF[k, LF_P1], LF[k, LF_P2], 0.5 * (W[a, W_RHO] + W[b, W_RHO]),
+            # by what fills the line, purge gas included (W_RHO of a purged node is its
+            # own fluid's share alone, near nothing once the purge gas has swept it)
+            dpf = _line_friction(qs, LF[k, LF_P1], LF[k, LF_P2], 0.5 * (W[a, W_RHOM] + W[b, W_RHOM]),
                                  0.5 * (W[a, W_MU] + W[b, W_MU]))
         fv[12] = LF[k, LF_CDA] * (pa - pb - dpf)
         o = 1.0

@@ -896,6 +896,8 @@ class NetworkBuilder:
                         return ("saturated", n.bt, None, 1.0 if n.phase == "liquid" else 0.0)
                 return ("pt", n.bp, n.bt)
             if n.init[0] == "tank_liquid":
+                if n.init[3] == 0.0:  # an empty tank: a line on its bottom holds the tank's gas
+                    return source_state(n.partner, L.DRAW_MIX)
                 if n.sat:  # saturated liquid: a line on it starts full of that liquid
                     return ("saturated", n.init[2], None, 1.0)
                 return ("pt", n.init[1], n.init[2])
@@ -915,6 +917,8 @@ class NetworkBuilder:
             adj[lk.a].append((lk.b, lk.draw_a, None))
             adj[lk.b].append((lk.a, lk.draw_b, None))
         def content(n):
+            if n.init is not None and n.init[0] == "tank_liquid" and n.init[3] == 0.0:
+                n = self.nodes[n.partner]  # an empty tank's lines hold its gas
             return n.gas if n.gas and n.gas_fill else n.fluid
 
         state: dict[int, tuple] = {}

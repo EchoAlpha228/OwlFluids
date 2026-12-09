@@ -316,7 +316,12 @@ def test_an_empty_warm_tank_fills_with_liquid_and_overflows_its_vent():
     sim = Simulation(_empty_fill(fill=0), step_budget=200)  # forced steps the same on any machine
     assert sim.read("LV") == 0.0 and sim.temperature("R.top") == pytest.approx(293.15, abs=0.1)
     sim.open("FV")
-    sim.run(60.0)
+    # the line under the empty tank starts full of its warm gas: the LN2 slamming into it
+    # and flashing is a hard first few milliseconds, which may take a forced step
+    sim.run(1.0)
+    forced = sim.solver_stats()["forced_steps"]
+    assert forced <= 1
+    sim.run(59.0)
     assert 0.05 < sim.read("LV") < 0.5 and sim.temperature("R.top") > 110.0  # chilling, gas still warm
     lowest = 1.0
     for _ in range(170):
@@ -329,7 +334,7 @@ def test_an_empty_warm_tank_fills_with_liquid_and_overflows_its_vent():
     assert sim.mass("R") == pytest.approx(rho_l * 5e-3, rel=0.01)
     assert sim.read("LV") > 0.99
     assert sim.mass_flow("VENT") == pytest.approx(sim.mass_flow("FV"), rel=0.02)
-    assert sim.solver_stats()["forced_steps"] == 0
+    assert sim.solver_stats()["forced_steps"] == forced
     # a gas tank its own liquid can reach is made the same empty tank, with a note
     gas = Simulation(_empty_fill(pressure="1 atm", temperature="293.15 K"))
     assert any(w.startswith("R: nitrogen liquid can be filled into") for w in gas.net.warnings)

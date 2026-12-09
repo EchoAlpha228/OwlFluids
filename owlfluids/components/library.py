@@ -25,6 +25,7 @@ from ..core.layout import (
     WALL_CONSTANT,
     WALL_SS304,
 )
+from ..fluids.registry import FLUIDS, canonical
 from ..io.system import PIPE_TYPES
 
 CV_TO_CDA = 1.6987e-5  # m^2 of effective flow area per unit of valve Cv
@@ -176,7 +177,8 @@ class Tank(ComponentType):
               "or just below the boiling point at the tank pressure if that is colder)"),
         Param("fill", None, None,
               "liquid volume fraction 0-1. 0: an empty tank, its gas at the pressure and temperature given "
-              "(default: the system's initial ones, warm), which liquid filled in collects under"),
+              "(default: the system's initial ones, warm), which liquid filled in collects under. Any fluid "
+              "can start empty: water or ethanol, which have no vapor here, start under air"),
         Param("pressurant", "text", None,
               "a separate gas above the liquid, such as nitrogen or helium (blank: the tank holds one fluid, "
               "unless a gas can press it: a liquid tank a gas can be pushed into from a higher pressure, such "
@@ -217,9 +219,15 @@ class Tank(ComponentType):
         if cls.param(comp, "pressurant"):
             cls._build_pressurized(b, comp)
             return
-        fluid = cls.require(comp, "fluid")
-        vol = cls.require(comp, "volume")
         fill = cls.param(comp, "fill")
+        fluid = cls.require(comp, "fluid")
+        if fill is not None and float(fill) == 0.0 and canonical(fluid) in FLUIDS \
+                and FLUIDS[canonical(fluid)][1] == "liquid":
+            # an empty tank of a fluid with no vapor of its own (water, ethanol) holds air,
+            # which the liquid filled in collects under
+            cls._build_pressurized(b, comp, "air")
+            return
+        vol = cls.require(comp, "volume")
         p = cls.param(comp, "pressure")
         t = cls.param(comp, "temperature")
         if fill is not None:
@@ -246,17 +254,20 @@ class Tank(ComponentType):
         b.bind_port(comp, "bottom", n, DRAW_LIQUID)
 
     @classmethod
-    def _build_pressurized(cls, b, comp):
+    def _build_pressurized(cls, b, comp, pressurant=None):
         """Liquid under a separate pressurant gas: an ullage node over a liquid node."""
         vol = cls.require(comp, "volume")
         fill = cls.require(comp, "fill")
         fill = float(fill)
         if not 0.0 <= fill < 1.0:
             raise ValueError(f"{comp.id}.fill must be at least 0 and below 1 with a pressurant")
-        p = cls.require(comp, "pressure")
+        # an empty tank starts at the system's initial pressure (1 atm) unless given one
+        p = cls.param(comp, "pressure") if fill == 0.0 else cls.require(comp, "pressure")
+        if p is None:
+            p = b.p_init
         area, iface = cls._surface(comp, vol)
         g, _liq = b.new_pressurized_tank(
-            comp, cls.require(comp, "fluid"), cls.param(comp, "pressurant"), vol, fill, p,
+            comp, cls.require(comp, "fluid"), pressurant or cls.param(comp, "pressurant"), vol, fill, p,
             cls.param(comp, "temperature"), cls.param(comp, "gas_temperature") or b.t_init, area,
             heat=(cls.param(comp, "heat_transfer"), cls.param(comp, "ambient_temperature")),
             wall=_wall(cls, comp, vol), iface=iface)
