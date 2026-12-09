@@ -61,3 +61,23 @@ def set_synnax_connection(conn: dict) -> None:
     s = settings()
     for key, v in conn.items():
         s.setValue(f"synnax/{key}", v)
+
+
+def sound() -> tuple[bool, float]:
+    """Whether run sounds are on (off until turned on) and their volume, 0-1."""
+    s = settings()
+    on = s.value("sound/on", False)
+    on = on if isinstance(on, bool) else str(on).lower() in ("true", "1", "yes")
+    try:
+        vol = min(max(float(s.value("sound/volume", 0.5)), 0.0), 1.0)
+    except (TypeError, ValueError):
+        vol = 0.5
+    return on, vol
+
+
+def set_sound(on: bool | None = None, volume: float | None = None) -> None:
+    s = settings()
+    if on is not None:
+        s.setValue("sound/on", bool(on))
+    if volume is not None:
+        s.setValue("sound/volume", float(volume))

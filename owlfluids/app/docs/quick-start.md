@@ -130,6 +130,11 @@ change its units.
   draw air from it to stroke. A weak supply strokes them slowly or partway, and
   losing it springs them back. With no pneumatic supply in the system, every
   valve moves on command alone.
+- **Sound.** Turn on **View > Sound** to hear a run: solenoid valves click,
+  pneumatic valves tick their pilot, hiss as the actuator fills, dump their air
+  and knock at the end of the stroke, and vents roar while gas leaves them (louder
+  with more flow) or gush with liquid. **View > Sound volume** sets how loud. It is
+  off until you turn it on, and costs nothing while off.
 
 ## 5. Connecting to Synnax
 
