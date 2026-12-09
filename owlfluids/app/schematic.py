@@ -77,6 +77,49 @@ def _tank_state(prm: dict) -> dict:
     return {"fill": fill or 0.0, "liquid_colour": symbols.fluid_colour(fluid), "gas_colour": gas}
 
 
+# the pressure a part is set to, by type: shown beside its id
+SET_PRESSURES = {"regulator": "setpoint", "relief_valve": "set_pressure", "burst_disk": "burst_pressure"}
+
+
+def _pressure_text(value, absolute: bool) -> str:
+    """A set pressure as entered ("100 psig"); a bare number of Pa in psig (absolute) or psi."""
+    if isinstance(value, str):
+        return " ".join(value.split())
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        return ""
+    return f"{units.convert(v, 'psig'):.0f} psig" if absolute else f"{v / units.PSI:.0f} psi"
+
+
+def part_tags(comp: Component, setpoint: str | None = None) -> str:
+    """What a part's settings show beside its id: NO on a valve that starts open, and the pressure a
+    regulator, relief valve or burst disk is set to (``setpoint``: a regulator's knob turned during a run)."""
+    t = get_type(comp.type).type_name
+    prm = comp.params
+    if t == "valve":
+        return "NO" if str(prm.get("normally", "closed")).strip().lower() == "open" else ""
+    if t == "manual_valve":
+        try:
+            return "NO" if float(prm.get("position", 0.0)) > 0.0 else ""
+        except (TypeError, ValueError):
+            return ""
+    if t in SET_PRESSURES:
+        if setpoint is not None:
+            return setpoint
+        value = prm.get(SET_PRESSURES[t])
+        return "" if value in (None, "") else _pressure_text(value, absolute=t == "regulator")
+    return ""
+
+
+def name_text(comp: Component, setpoint: str | None = None) -> str:
+    """A part's id label: its id, then its tags (NO, a set pressure); plumbing goes unnamed."""
+    if not naming.shows_name(comp.type):
+        return ""
+    tags = part_tags(comp, setpoint)
+    return f"{comp.id}  {tags}" if tags else comp.id
+
+
 def snap(p: QPointF) -> QPointF:
     return QPointF(round(p.x() / GRID) * GRID, round(p.y() / GRID) * GRID)
 
@@ -430,6 +473,7 @@ class Scene(QGraphicsScene):
         self.items_by_id: dict[str, ComponentItem] = {}
         self.wires: list[WireItem] = []
         self.labels: dict[str, tuple] = {}
+        self.setpoints: dict[str, str] = {}  # regulators turned during this run: id -> setpoint text
         self.running = False
         self.media: dict = {}  # port -> (fluid, is_gas), guessed while editing
         self.flow_phase = 0.0
@@ -449,6 +493,7 @@ class Scene(QGraphicsScene):
         self.items_by_id.clear()
         self.wires.clear()
         self.labels.clear()
+        self.setpoints.clear()
         self.sensor_items.clear()
         self.sensor_labels.clear()
         self._auto.clear()
@@ -466,6 +511,20 @@ class Scene(QGraphicsScene):
         self.refresh_sensors()
         self.refresh_media()
 
+    def refresh_names(self) -> None:
+        """Id labels after a part's settings change: its NO tag and set pressure."""
+        for cid, item in self.items_by_id.items():
+            name = self.labels.get(cid, (None,))[0]
+            text = name_text(item.comp, self.setpoints.get(cid))
+            if name is not None and name.text() != text:
+                name.setText(text)
+                self.place_labels(item)
+
+    def show_setpoint(self, cid: str, text: str) -> None:
+        """A regulator's knob turned during a run: its id label shows the new setpoint until Stop."""
+        self.setpoints[cid] = text
+        self.refresh_names()
+
     def refresh_media(self) -> None:
         """Colour wires and tanks by the media the parts set (editing only; a run colours from the solver)."""
         if self.running:
@@ -482,7 +541,7 @@ class Scene(QGraphicsScene):
         item = ComponentItem(comp)
         self.addItem(item)
         item.setPos(QPointF(*(comp.position or (0.0, 0.0))))
-        name = self.addSimpleText(comp.id if naming.shows_name(comp.type) else "")  # plumbing goes unnamed
+        name = self.addSimpleText(name_text(comp))  # plumbing goes unnamed
         name.setFont(T.mono_font(7.5))
         name.setBrush(QBrush(T.qc(T.TEXT_DIM)))
         name.setZValue(3)
@@ -1035,7 +1094,7 @@ class Scene(QGraphicsScene):
         item = self.items_by_id.pop(old)
         self.items_by_id[new] = item
         self.labels[new] = self.labels.pop(old)
-        self.labels[new][0].setText(new if naming.shows_name(comp.type) else "")
+        self.labels[new][0].setText(name_text(comp, self.setpoints.get(new)))
         item.setToolTip(f"{new} ({item.ctype.label or item.ctype.type_name})")
         self.place_labels(item)
         for it in self.sensor_items.values():
@@ -1193,6 +1252,8 @@ class Scene(QGraphicsScene):
                 it.state = {}
                 it.update()
         if not running:
+            self.setpoints.clear()  # a knob turned during the run goes back to the system's setpoint
+            self.refresh_names()
             for _name, value in list(self.labels.values()) + list(self.sensor_labels.values()):
                 value.setText("")
             for it in self.sensor_items.values():

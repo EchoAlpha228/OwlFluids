@@ -276,6 +276,47 @@ def test_tank_drawing_follows_its_fill():
     assert _tank_state({"fluid": "water"})["fill"] == 1.0
 
 
+def test_labels_show_normally_open_and_set_pressures():
+    from owlfluids.app.schematic import name_text
+    from owlfluids.io.system import Component
+
+    def label(ctype, **prm):
+        return name_text(Component(id="X", type=ctype, params=prm))
+
+    assert label("valve", normally="open") == "X  NO" and label("valve") == "X"
+    assert label("solenoid", normally="open") == "X  NO"
+    assert label("manual_valve", position=1) == "X  NO" and label("manual_valve", position=0) == "X"
+    assert label("regulator", setpoint="100 psig") == "X  100 psig"
+    assert label("relief_valve", set_pressure="940  psi") == "X  940 psi"
+    assert label("burst_disk", burst_pressure="1500 psi") == "X  1500 psi"
+    assert label("regulator", setpoint="100 psig") != name_text(
+        Component(id="X", type="regulator", params={"setpoint": "100 psig"}), "120 psig")  # a knob turned in a run
+    assert label("tee") == ""  # plumbing goes unnamed
+
+
+@pytest.mark.gui
+def test_turned_regulator_and_edited_valve_relabel(app):
+    from owlfluids import units
+
+    w = MainWindow()
+    w.load_example("lox-feed")
+    sc = w.scene
+    vp = sc.system.component("V-P")
+    assert sc.labels["V-P"][0].text() == "V-P  NO"
+    vp.params["normally"] = "closed"
+    sc.refresh_names()
+    assert sc.labels["V-P"][0].text() == "V-P"
+    reg = sc.system.component("REG")
+    assert sc.labels["REG"][0].text() == "REG  300 psi"
+    sc.running = True
+    sc.show_setpoint(reg.id, f"{units.convert(units.parse('80 psig'), 'psig'):.0f} psig")
+    assert sc.labels[reg.id][0].text() == f"{reg.id}  80 psig"
+    sc.set_running(False)  # Stop: back to the system's setpoint
+    assert sc.labels[reg.id][0].text().endswith(str(reg.params["setpoint"]))
+    w.dirty = False
+    w.close()
+
+
 @pytest.mark.gui
 def test_default_names_follow_commodity(app):
     w = MainWindow()
@@ -290,7 +331,8 @@ def test_default_names_follow_commodity(app):
     rv = sc.add_component("relief_valve", QPointF(600, 0))
     tee = sc.add_component("tee", QPointF(0, 150))
     assert [c.id for c in sc.system.components] == ["NT-1", "XV-1", "XV-2", "XC-1", "XRV-1", "TEE-1"]
-    assert sc.labels["TEE-1"][0].text() == "" and sc.labels["XRV-1"][0].text() == "XRV-1"  # plumbing goes unnamed
+    assert sc.labels["TEE-1"][0].text() == ""  # plumbing goes unnamed
+    assert sc.labels["XRV-1"][0].text() == "XRV-1  500 psi"  # with its set pressure
     sc.connect_ports("NT-1.top", "XV-1.in")
     sc.connect_ports("NV-1.out", "XV-2.in")
     assert (v1.id, v2.id) == ("NV-1", "NV-2")

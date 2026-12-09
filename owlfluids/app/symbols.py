@@ -16,6 +16,8 @@ CRYO = T.qc(T.DARK_CYAN)
 OPEN = T.qc(T.VALVE_OPEN)
 CLOSED = T.qc(T.VALVE_CLOSED)
 METAL = T.qc(T.GRAY_700)
+TANK_EMPTY = T.qc(T.BACKGROUND)  # behind a tank's see-through gas
+SURFACE = T.qc(T.GRAY_050)  # the liquid's surface under a gas
 
 
 
@@ -147,14 +149,17 @@ def paint(p: QPainter, type_name: str, size, state: dict) -> None:
     fill_frac = state.get("fill")
     liquid = state.get("liquid_colour", LIQUID)
     if type_name == "tank":
-        # gas (or vapor) over liquid, the liquid's surface where its share of the drawn tank is its fill
+        # gas (or vapor) over liquid, the liquid's surface where its share of the drawn tank is its fill.
+        # The gas is see-through over the schematic's own background, not the metal grey, so a tank of
+        # one fluid still reads as two regions: solid liquid under its paler vapor.
         r = QRectF(-w / 2, -h / 2, w, h)
-        p.drawRoundedRect(r, TANK_RADIUS, TANK_RADIUS)
         if "gas_colour" in state:
-            p.setBrush(QBrush(state["gas_colour"]))
+            p.setBrush(QBrush(TANK_EMPTY))
             p.drawRoundedRect(r, TANK_RADIUS, TANK_RADIUS)
+            p.setBrush(QBrush(state["gas_colour"]))
+        p.drawRoundedRect(r, TANK_RADIUS, TANK_RADIUS)
         if fill_frac:
-            _fill_level(p, r, fill_frac, liquid)
+            _fill_level(p, r, fill_frac, liquid, surface="gas_colour" in state)
     elif type_name == "boundary":
         # vent / exhaust: the line ends in a cone of dashed rays leaving the open end
         p.setBrush(Qt.NoBrush)
@@ -317,8 +322,10 @@ def level_height(frac: float, w: float, h: float, radius: float = TANK_RADIUS) -
     return h
 
 
-def _fill_level(p: QPainter, r: QRectF, frac: float, colour: QColor) -> None:
-    level = level_height(round(min(max(frac, 0.0), 1.0), 3), r.width(), r.height())
+def _fill_level(p: QPainter, r: QRectF, frac: float, colour: QColor, surface: bool = False) -> None:
+    """Liquid up to its level; with gas above it, a fine line marks the surface between them."""
+    frac = round(min(max(frac, 0.0), 1.0), 3)
+    level = level_height(frac, r.width(), r.height())
     clip = QPainterPath()
     clip.addRoundedRect(r, TANK_RADIUS, TANK_RADIUS)
     p.save()
@@ -326,6 +333,10 @@ def _fill_level(p: QPainter, r: QRectF, frac: float, colour: QColor) -> None:
     p.setPen(Qt.NoPen)
     p.setBrush(QBrush(colour))
     p.drawRect(QRectF(r.left(), r.bottom() - level, r.width(), level))
+    if surface and 0.0 < frac < 1.0:
+        p.setPen(QPen(SURFACE, 1.2))
+        y = r.bottom() - level
+        p.drawLine(QPointF(r.left(), y), QPointF(r.right(), y))
     p.restore()
     p.setBrush(Qt.NoBrush)
     p.setPen(QPen(LINE, 1.6))
