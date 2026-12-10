@@ -67,6 +67,7 @@ FLUID_COLOURS = {
     "nitrogen": "#6FA27A",  # green
     "air": "#A2A7AC",  # gray
     "nitrous": "#4D6C9E",  # dark blue
+    "co2": "#8E7BA8",  # violet
     "ethanol": "#B4625F",  # red
     "water": "#5E9C9A",  # teal
 }

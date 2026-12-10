@@ -53,6 +53,7 @@ REFPROP_NAMES = {
     "Methane": "METHANE",
     "Nitrogen": "NITROGEN",
     "NitrousOxide": "N2O",
+    "CarbonDioxide": "CO2",
     "Water": "WATER",
     "Ethanol": "ETHANOL",
     "Helium": "HELIUM",
