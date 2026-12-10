@@ -9,7 +9,7 @@ from owlfluids.fluids.registry import FLUIDS, FluidSet  # noqa: E402
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("name", ["nitrogen", "oxygen", "methane", "nitrous"])
+@pytest.mark.parametrize("name", ["nitrogen", "oxygen", "methane", "nitrous", "co2"])
 def test_table_pressure_matches_coolprop(name):
     fs = FluidSet([name], ["table"])
     st = CP.AbstractState("HEOS", FLUIDS[name][0])
@@ -66,3 +66,17 @@ def test_near_full_saturated_tanks_stay_two_phase():
     for t in np.linspace(70.0, 120.0, 40):
         rho, u = fs.rho_u_saturated(0, t, 0.99)
         assert 0.0 <= props.state(0, rho, u, *arrs)[2] <= 1.0
+
+
+def test_co2_names_colour_and_commodity():
+    from owlfluids.app.naming import COMMODITY
+    from owlfluids.fluids.registry import canonical, is_liquid_name
+
+    for name in ("CO2", "LCO2", "GCO2", "carbon dioxide", "carbon_dioxide"):
+        assert canonical(name) == "co2"
+    assert is_liquid_name("LCO2") and not is_liquid_name("GCO2")
+    assert COMMODITY["co2"] == "C"
+    pytest.importorskip("PySide6.QtGui")
+    from owlfluids.app.theme import FLUID_COLOURS
+
+    assert FLUID_COLOURS["co2"] not in {v for k, v in FLUID_COLOURS.items() if k != "co2"}

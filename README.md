@@ -12,7 +12,7 @@ or Synnax) open and close valves.
   gets more forced steps instead of falling behind; if a machine is too slow even
   for the smallest budget, the simulation says so when it starts.
 - **Real fluids.** Water, ethanol, oxygen (GOX/LOX), methane, nitrogen (GN2/LN2),
-  nitrous oxide, helium and air, from ambient to ~5,000 psi and cryogenic to room
+  nitrous oxide, carbon dioxide, helium and air, from ambient to ~5,000 psi and cryogenic to room
   temperature. Gases and cryogens use tables built once from CoolProp or REFPROP,
   including two-phase states (saturated tanks, flashing, chilldown), so a 4,500 psi
   helium bottle holds its real mass and helium warms through a regulator.
@@ -116,7 +116,7 @@ parameters; quantities take units (`3000 psi`, `-196 C`, `0.5 in`, `49 L`).
 New parts are named commodity letter, part letter, number: `OV-1` is the first oxidizer
 valve, `FT-1` a fuel tank, `HR-1` a helium regulator, and line sensors add their tag
 (`OPT-1`). Commodities are O oxidizer (LOX, N2O), F fuel (ethanol, methane), H helium,
-N nitrogen, A air, W water, and X while no fluid reaches the part yet. Parts are V valve,
+C carbon dioxide, N nitrogen, A air, W water, and X while no fluid reaches the part yet. Parts are V valve,
 M manual valve, C check valve, R regulator, T tank, RV relief valve, O orifice and P air
 pump. Fittings, tees, volumes, boundaries and pneumatic supplies are left unnamed on the
 schematic (their ids, like `TEE-1`, show in the properties panel). A default name follows the
@@ -389,6 +389,12 @@ the 60-component stand, purges included.
 
 ## Limits worth knowing
 
+- No solids. Carbon dioxide's liquid ends at its triple point (75 psia, -57 C), and
+  the tables stop there, so liquid CO2 flashing below 75 psia (a vent line, the
+  last stretch before the atmosphere) stays a cold liquid-vapor mix instead of
+  dry ice snow and vapor. Flows and pressures stay close; temperatures there read
+  colder than real snow (about -100 C at 2 bar, where dry ice sits at -70 C).
+  Tanks, bottles and lines above 75 psia are unaffected.
 - One fluid per connected line, plus one purge gas (separate propellants with a
   tank). A purge gas is an ideal gas with constant heat
   capacity and does not dissolve in the liquid. In LOX, nitrous, LN2 and methane

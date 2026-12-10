@@ -23,6 +23,7 @@ COMMODITY = {
     "helium": "H",
     "nitrogen": "N",
     "air": "A",
+    "co2": "C",
     "water": "W",
 }
 UNKNOWN = "X"

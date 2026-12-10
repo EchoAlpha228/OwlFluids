@@ -9,7 +9,10 @@ Three runtime models keep property evaluation cheap:
   regulator, so bottles and fills want the table.
 * ``table``: real-fluid lookup table on (density, internal energy) covering gas,
   liquid, supercritical and two-phase states (default for oxygen, methane,
-  nitrogen, nitrous oxide, helium and air, so GOX/LOX and GN2/LN2 are the same fluid).
+  nitrogen, nitrous oxide, carbon dioxide, helium and air, so GOX/LOX and GN2/LN2
+  are the same fluid). Carbon dioxide has no liquid below its triple point (5.2 bar):
+  the table stops there, so liquid CO2 vented to the atmosphere flashes to cold vapor
+  and never forms dry ice.
 """
 
 from __future__ import annotations
@@ -48,6 +51,7 @@ FLUIDS = {
     "methane": ("Methane", "table", ("table", "ideal")),
     "nitrogen": ("Nitrogen", "table", ("table", "ideal")),
     "nitrous": ("NitrousOxide", "table", ("table", "ideal")),
+    "co2": ("CarbonDioxide", "table", ("table", "ideal")),
     "helium": ("Helium", "table", ("table", "ideal")),
     "air": ("Air", "table", ("table", "ideal")),
 }
@@ -61,6 +65,7 @@ ALIASES = {
     "gch4": "methane", "lch4": "methane", "ch4": "methane", "methane": "methane",
     "gn2": "nitrogen", "ln2": "nitrogen", "n2": "nitrogen", "nitrogen": "nitrogen",
     "n2o": "nitrous", "nitrous": "nitrous", "nitrous oxide": "nitrous", "nitrousoxide": "nitrous",
+    "co2": "co2", "gco2": "co2", "lco2": "co2", "carbon dioxide": "co2", "carbondioxide": "co2",
     "water": "water", "h2o": "water",
     "ethanol": "ethanol", "etoh": "ethanol", "c2h5oh": "ethanol",
     "helium": "helium", "he": "helium", "ghe": "helium",
@@ -83,7 +88,8 @@ def is_liquid_name(name) -> bool:
         f = canonical(raw) if raw else None
     except ValueError:
         return False
-    return f is not None and (FLUIDS[f][1] == "liquid" or (raw.startswith("l") and raw[1:] in ("ox", "n2", "ch4")))
+    cryo = raw.startswith("l") and raw[1:] in ("ox", "n2", "ch4", "co2")
+    return f is not None and (FLUIDS[f][1] == "liquid" or cryo)
 
 
 @dataclass

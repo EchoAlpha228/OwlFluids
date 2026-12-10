@@ -71,6 +71,31 @@ def test_nitrous_blowdown_holds_near_vapor_pressure_and_cools():
 
 
 @pytest.mark.slow
+@pytest.mark.parametrize("port", ["bottom", "top"])
+def test_co2_bottle_drains_liquid_or_vapor_along_its_vapor_pressure(port):
+    """A siphon (bottom) or vapor (top) draw from a saturated CO2 bottle at 20 C, about 830 psi."""
+    s = System("co2")
+    s.add("K", "tank", fluid="LCO2", volume="10 L", fill=0.8, temperature="20 C")
+    s.add("V", "valve", cv=0.3, open_time="20 ms")
+    s.add("INJ", "orifice", cda="10 mm2")
+    s.add("ATM", "boundary", fluid="co2")
+    s.connect(f"K.{port}", "V.in", length="0.3 m")
+    s.connect("V.out", "INJ.in", length="0.5 m")
+    s.connect("INJ.out", "ATM.port", length=0)
+    sim = Simulation(s, step_budget=BUDGET)
+    assert sim.pressure("K") == pytest.approx(CP.PropsSI("P", "T", 293.15, "Q", 0, "CO2"), rel=0.02)
+    m0 = sim.mass("K")
+    sim.open("V")
+    sim.run(4.0)
+    t = sim.temperature("K")
+    assert t < 293.15 - 1.0  # evaporative cooling
+    assert sim.pressure("K") == pytest.approx(CP.PropsSI("P", "T", t, "Q", 0, "CO2"), rel=0.02)
+    drawn = (m0 - sim.mass("K")) / 4.0
+    assert (0.15 < drawn < 0.3) if port == "bottom" else (0.05 < drawn < 0.15)
+    assert sim.solver_stats()["forced_steps"] == 0
+
+
+@pytest.mark.slow
 def test_tank_wall_keeps_a_draining_nitrous_bottle_warmer():
     """A bottle's shell feeds heat into the boiling nitrous; it starts at the fluid's temperature."""
     out = {}

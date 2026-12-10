@@ -198,7 +198,7 @@ class Tank(ComponentType):
     ) + WALL_PARAMS + HEAT_PARAMS
     help = ("Gas bottle, propellant tank or run tank. With a 'pressurant' it holds liquid under a separate "
             "gas at one shared pressure, and the bottom port passes ullage gas once the liquid runs out. "
-            "Without one it holds a single fluid: with 'fill' saturated liquid (LOX, LN2, nitrous) under its own "
+            "Without one it holds a single fluid: with 'fill' saturated liquid (LOX, LN2, nitrous, CO2) under its own "
             "vapor, which boils off the liquid as it vents or drains and condenses back onto it, slowly, as an "
             "unvented fill or a press squeezes it (see condensation_coefficient); fill 0 is an "
             "empty tank of its warm gas that liquid pools in, boiling off until the tank is cold, and spills "
