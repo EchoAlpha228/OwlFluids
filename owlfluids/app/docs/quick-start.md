@@ -247,11 +247,16 @@ import synnax as sy
 
 client = sy.Synnax(host="localhost", port=9090, username="synnax", password="seldon", secure=False)
 with client.open_writer(sy.TimeStamp.now(), ["mpv_cmd"]) as w:
-    w.write({"mpv_cmd": 1.0})  # 1 = open, 0 = close
+    w.write({"mpv_cmd": 1.0})  # 1 = energize, 0 = release
 ```
 
 For Synnax Desktop, copy the connection code from Desktop's **Connect from
-code** window. A value above 0.5 opens a valve and below closes it. On connect
+code** window. A command channel drives the valve's coil, as a digital output
+does on the stand: a value above 0.5 energizes the valve and below releases it.
+Energizing opens a normally closed valve and closes a normally open one (such as
+`V-P` in lox-feed), so 1 means open only for a normally closed valve. A state
+channel that echoes the command reads the same way, 1 energized; one that
+reports position reads 1 open and 0 closed. On connect
 OwlFluids reads each channel's last value, so valves start where Synnax says.
 Manual valves and regulators get no channels.
 
@@ -311,7 +316,7 @@ the command line, set `desktop: true` in the `synnax:` section.
 | `sensors` | every sensor, id in lower case | Sensor id to channel |
 | `valves` | every valve, `<valve>_cmd` and `<valve>_state` | Valve id to `{cmd: ..., state: ...}` |
 | `exclude` | none | Sensors and valves that get no channels (the unticked rows in Synnax setup) |
-| `valve_threshold` | `0.5` | A value above this opens an on/off valve |
+| `valve_threshold` | `0.5` | A value above this energizes a valve (opens a normally closed one, closes a normally open one) |
 | `check_version` | `warn` | Core and client major.minor differ: `warn`, `strict` (refuse) or `off` |
 
 If you list any sensors or valves, only the listed ones are connected.
@@ -347,7 +352,7 @@ If you list any sensors or valves, only the listed ones are connected.
 | *missing Synnax channels: ...* | **create channels** is off and a name is wrong | Fix the name, or create the channel in Synnax |
 | *Synnax index ... stamps channels the driver writes and also ...* | HITL: a faked sensor shares an index with a valve state the sim reads | Put those sensors on another index, or stop that task |
 | *Synnax link stopped* in the app, or *Synnax driver error* on the command line | Core dropped, or another writer holds a channel | Stop the other writer (often the hardware read task) and connect again |
-| Valve doesn't move | HOOTL: writing a channel other than its command. HITL: hardware state not changing. Value at or below 0.5 | Check the valve's channels; write 1 to open |
+| Valve doesn't move | HOOTL: writing a channel other than its command. HITL: hardware state not changing. Value at or below 0.5 | Check the valve's channels; write 1 to energize (a normally open valve closes) |
 | A manual valve under `valves:` is an error | Manual valves take no Synnax channels | Remove it from the Synnax settings |
 | `owlfluids` not recognized in PowerShell | Window opened before the install, or PATH unticked | Open a new window, or reinstall with the box ticked |
 | `synnax start` seems to hang | It runs in the foreground | Wait for *Synnax is running*, leave it open, use another window |
