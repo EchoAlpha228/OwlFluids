@@ -239,6 +239,12 @@ class FluidSet:
         st.update(CP.PQ_INPUTS, p, 0.0)
         return st.T()
 
+    def triple_temperature(self, f: int) -> float:
+        """Triple-point temperature: no liquid below it (0 for a fluid without tables)."""
+        if self.model[f] != MODEL_TABLE:
+            return 0.0
+        return float(self._backend_state(FLUIDS[self.names[f]][0]).Ttriple())
+
     def saturation_pressure(self, f: int, t: float) -> float:
         import CoolProp.CoolProp as CP
 
