@@ -493,7 +493,8 @@ class _Sublimation:
 
     def p_sub(self, t):
         th = 1.0 - t / self.t_triple
-        return self.p_triple * np.exp(self.t_triple / t * sum(a * th ** e for a, e in zip(self.coef, self.exp)))
+        terms = sum(a * th ** e for a, e in zip(self.coef, self.exp, strict=True))
+        return self.p_triple * np.exp(self.t_triple / t * terms)
 
     def vapor(self, t):
         """(p, rho, h, u, mu, k_s) of the saturated vapor at T."""

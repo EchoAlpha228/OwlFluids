@@ -102,5 +102,5 @@ def test_co2_below_its_triple_point_is_dry_ice_and_vapor():
     p_sub = 517950.0 * np.exp(216.592 / t * (-14.740846 * th + 2.4327015 * th ** 1.9 - 5.3061778 * th ** 2.9))
     assert p == pytest.approx(p_sub, rel=0.03)
     ps = [props.state(0, 50.0, u - du, *arrs)[0] for du in np.linspace(0.0, 3e5, 16)]
-    assert all(b < a for a, b in zip(ps, ps[1:]))
+    assert np.all(np.diff(ps) < 0.0)
     assert ps[-1] < 0.5 * st.p_triple()
